@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Marburg Bus</title>
+<meta name="claude:search" content="Tarayıcıda oynanan 3D otobüs simülatörü. Oyuncu Marburg'un gerçek hatlarını sürer (Linie 2 ve 10), duraklarda kapı açıp yolcu alır, trafik ışıklarına uyar. Gerçek sokak, bina ve yükseklik verisi; gündüz, akşam, gece, yağmur, kar ve sis. Bus simulator, driving game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark;--y:#ffd21f;--ink:#fff;--p:rgba(16,26,38,.82)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#101a26;color:var(--ink);font:500 16px/1.35 Bahnschrift,"Arial Narrow",system-ui,sans-serif;font-stretch:semi-condensed}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:inherit;font-weight:600;color:inherit;border:0;border-radius:8px;background:var(--p);min-height:44px;padding:0 14px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:hover{background:#26394d}button:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+[hidden]{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}#hud button{pointer-events:auto}
+#next{position:absolute;left:12px;top:12px;width:min(330px,calc(100vw - 24px));background:var(--p);border-radius:10px;padding:10px 12px}
+#next .row{display:flex;gap:10px;align-items:center}
+#line{background:var(--y);color:#111;font-weight:700;font-size:22px;border-radius:6px;padding:1px 9px}
+#name{font-size:21px;font-weight:700;line-height:1.1}
+#info{display:flex;justify-content:space-between;margin-top:7px;font-variant-numeric:tabular-nums}
+#late.bad{color:#ffb09a}#bar{position:relative;height:4px;background:#ffffff35;border-radius:2px;margin:11px 4px 4px}
+#fill{position:absolute;inset:0 auto 0 0;background:var(--y);border-radius:2px}
+#bar i{position:absolute;top:-2px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#fff}
+#opts{position:absolute;right:12px;top:12px;display:grid;gap:6px;width:150px}
+#opts button{text-align:left;display:flex;justify-content:space-between;align-items:center;gap:6px}#opts kbd{font:inherit;opacity:.65}
+#dash{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;background:var(--p);border-radius:10px;padding:6px 14px}
+#spd{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
+#lim{width:44px;height:44px;border-radius:50%;background:#fff;color:#111;border:5px solid #d3202a;display:grid;place-items:center;font-weight:700;font-size:18px}
+#dash.over #spd{color:#ff3b30}
+#msg{position:absolute;left:50%;top:124px;transform:translateX(-50%);background:var(--y);color:#111;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:min(440px,calc(100vw - 24px));width:max-content}
+#pad button{touch-action:none;position:absolute;bottom:14px;height:76px;width:76px;padding:0}
+#gas{right:12px}#brk{right:96px}#L{left:12px}#Rr{left:96px}#door{left:12px}#horn{left:96px}#pad .man{bottom:98px!important}
+#film{position:fixed;inset:0;border:solid #000;border-width:9vh 0;pointer-events:none}#film p{position:absolute;right:18px;bottom:-7vh;margin:0;font-size:15px;opacity:.7}
+#start,#end{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(16px,5vw,56px);background:linear-gradient(#101a2600 20%,#101a26ee 85%);overflow:auto}
+h1,h2{margin:0;font-size:clamp(36px,7vw,52px);line-height:1.02;font-weight:700;text-wrap:balance}p{margin:10px 0;max-width:58ch}
+.go{background:var(--y);color:#111;font-size:19px;font-weight:700;min-height:52px;padding:0 24px;margin-top:6px}.go:hover{background:#ffe371}.go:disabled{opacity:.75}
+#lines{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}#lines a{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px 0 8px;border-radius:8px;background:var(--p);color:inherit;text-decoration:none;font-weight:600;border:2px solid transparent}#lines a[aria-current]{border-color:var(--y)}#lines a:focus-visible,select:focus-visible{outline:3px solid var(--y);outline-offset:2px}#lines b{background:var(--y);color:#111;font-size:20px;border-radius:6px;padding:1px 9px}
+#fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}select{font:inherit;color:inherit;background:#1a2836;border:1px solid #ffffff40;border-radius:8px;min-height:44px;padding:0 10px;max-width:100%}
+small{font-size:13px;opacity:.8;margin-top:12px}#end p{font-size:19px;margin:4px 0}small a{color:inherit}
+@media(hover:hover) and (pointer:fine){#pad{display:none}}
+@media(max-width:640px){#next{width:calc(100vw - 134px)}#opts{width:104px}#opts kbd{display:none}#opts button{padding:0 10px;font-size:14px}#name{font-size:18px}#dash{bottom:180px;}#msg{top:auto;bottom:250px}}
+@media(max-height:480px){#opts{grid-template-columns:1fr 1fr;width:250px}#next{width:min(330px,calc(100vw - 282px))}#opts button{padding:0 10px;font-size:14px}}
+</style></head><body>
+<canvas id="c" aria-label="Marburg'da otobüs sürüşü"></canvas>
+<div id="hud" hidden>
+ <div id="next"><div class="row"><span id="line">10</span><span id="name"></span></div><div id="info"><span id="dist"></span><span id="pax"></span><span id="late"></span></div><div id="bar"><div id="fill"></div></div></div>
+ <div id="opts"><button id="cam"><span>Kamera</span><kbd>C</kbd></button><button id="time"><span></span><kbd>N</kbd></button><button id="wx"><span></span><kbd>H</kbd></button><button id="snd"><span></span><kbd>V</kbd></button><button id="qual"><span></span><kbd>K</kbd></button><button id="back"><span>Yola dön</span><kbd>R</kbd></button><button id="sur"><span>Sürpriz</span><kbd>F</kbd></button></div>
+ <div id="msg" role="status" hidden></div>
+ <div id="dash"><span id="spd">0</span><span>km/s</span><span id="lim"></span></div>
+ <div id="pad"><button id="gas">Gaz</button><button id="brk">Fren</button><button id="door">Kapı</button><button id="horn">Korna</button><button id="L" class="man" aria-label="Sola">Sol</button><button id="Rr" class="man" aria-label="Sağa">Sağ</button></div>
+</div>
+<div id="film" hidden><p>Geçmek için bir tuşa bas ya da dokun</p></div>
+<section id="start"><h1 id="h">Marburg Bus</h1><nav id="lines" aria-label="Hat seçimi"></nav><p id="desc"></p><p id="keys">W gaz, S fren (durunca bırakıp yeniden bas: geri), A ve D direksiyon, Boşluk kapı, E korna. Yoldan çıkarsan R.</p><label id="fl">Başlangıç durağı <select id="from"></select></label><button class="go" id="go" disabled>Harita yükleniyor</button><small>Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları. Binalar, arazi, hava fotoğrafı ve çatı renkleri: Hessische Verwaltung für Bodenmanagement und Geoinformation, oyun için işlendi. Kaplama ve gökyüzü: Poly Haven (CC0). Sesler: Freesound (CC0). Fizik: Jolt. Tarife ve otobüs tasarımı temsilidir.</small></section>
+<section id="end" hidden><h2 id="endh"></h2><div id="res"></div><button class="go" id="again">Yeniden sür</button></section>
+<script>/* yoğun yerel sunucu bir dosyayı reddederse sayfa en çok üç kez yenilenir */
+let eksik=0;addEventListener('error',e=>{if(e.target.tagName!='SCRIPT'||eksik++)return;const n=+sessionStorage.yine||0;if(n<3){sessionStorage.yine=n+1;setTimeout(()=>location.reload(),400)}},true);addEventListener('load',()=>{if(!eksik)sessionStorage.removeItem('yine')})</script>
+<script src="lines.js"></script>
+<script>
+// hat adresten gelir (?hat=2); yalnızca bilinen hatlar yüklenir
+const ref=(LINES.find(l=>l[0]==new URLSearchParams(location.search).get('hat'))||LINES[0])[0];
+document.getElementById('lines').append(...LINES.map(([k,n])=>{const a=document.createElement('a'),b=document.createElement('b');a.href='?hat='+k;if(k==ref)a.setAttribute('aria-current','page');b.textContent=parseInt(k);a.append(b,n);return a}));
+</script>
+<script src="three.js"></script>
+<script src="jolt.js"></script>
+<script src="yol.js"></script>
+<script src="cephe.js"></script>
+<script src="otobus.js"></script>
+<script src="atmosfer.js"></script>
+<script src="ses.js"></script>
+<script src="model.js"></script>
+<script src="efekt.js"></script>
+<script src="gosteri.js"></script>
+<script src="dukkan.js"></script>
+<script src="game.js"></script>
+</body></html>

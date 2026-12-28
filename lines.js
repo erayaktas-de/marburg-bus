@@ -1,0 +1,1 @@
+const LINES=[["1","Sachsenring → Eisenacher Weg"],["2","Cappel → Klinikum"],["2r","Klinikum → Cappel"],["4","Eisenacher Weg → Sachsenring"],["5","Kreutzacker → Dietrich-Bonhoeffer-Straße"],["9","Elisabethkirche → Uniklinikum"],["10","Hauptbahnhof → Schloss"]];
