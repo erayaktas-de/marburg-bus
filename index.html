@@ -26,9 +26,12 @@ button:hover{background:#26394d}button:focus-visible{outline:3px solid var(--y);
 #spd{font-size:40px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;min-width:48px;text-align:right}
 #lim{width:44px;height:44px;border-radius:50%;background:#fff;color:#111;border:5px solid #d3202a;display:grid;place-items:center;font-weight:700;font-size:18px}
 #dash.over #spd{color:#ff3b30}
-#msg{position:absolute;left:50%;top:124px;transform:translateX(-50%);background:var(--y);color:#111;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:min(440px,calc(100vw - 24px));width:max-content}
+#msg{position:absolute;z-index:1;left:50%;top:124px;transform:translateX(-50%);background:var(--y);color:#111;font-weight:700;border-radius:8px;padding:8px 14px;text-align:center;max-width:min(440px,calc(100vw - 24px));width:max-content}
 #pad button{touch-action:none;position:absolute;bottom:14px;height:76px;width:76px;padding:0}
 #gas{right:12px}#brk{right:96px}#L{left:12px}#Rr{left:96px}#door{left:12px}#horn{left:96px}#pad .man{bottom:98px!important}
+#yt{position:absolute;left:12px;bottom:14px;width:240px;height:200px;border:0;border-radius:10px;pointer-events:auto}
+@media(hover:none),(pointer:coarse){#yt{left:190px;bottom:90px;width:200px}}
+@media(max-width:640px){#yt{left:12px;bottom:auto;top:140px;width:200px}}
 #film{position:fixed;inset:0;border:solid #000;border-width:9vh 0;pointer-events:none}#film p{position:absolute;right:18px;bottom:-7vh;margin:0;font-size:15px;opacity:.7}
 #start,#end{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:clamp(16px,5vw,56px);background:linear-gradient(#101a2600 20%,#101a26ee 85%);overflow:auto}
 h1,h2{margin:0;font-size:clamp(36px,7vw,52px);line-height:1.02;font-weight:700;text-wrap:balance}p{margin:10px 0;max-width:58ch}
@@ -38,18 +41,18 @@ h1,h2{margin:0;font-size:clamp(36px,7vw,52px);line-height:1.02;font-weight:700;t
 small{font-size:13px;opacity:.8;margin-top:12px}#end p{font-size:19px;margin:4px 0}small a{color:inherit}
 @media(hover:hover) and (pointer:fine){#pad{display:none}}
 @media(max-width:640px){#next{width:calc(100vw - 134px)}#opts{width:104px}#opts kbd{display:none}#opts button{padding:0 10px;font-size:14px}#name{font-size:18px}#dash{bottom:180px;}#msg{top:auto;bottom:250px}}
-@media(max-height:480px){#opts{grid-template-columns:1fr 1fr;width:250px}#next{width:min(330px,calc(100vw - 282px))}#opts button{padding:0 10px;font-size:14px}}
+@media(max-height:480px){#yt{left:180px;bottom:0;width:200px}#hud:has(#yt:not([hidden])) #dash{left:auto;right:12px;bottom:98px;transform:none}#opts{grid-template-columns:1fr 1fr;width:250px}#next{width:min(330px,calc(100vw - 282px))}#opts button{padding:0 10px;font-size:14px}}
 </style></head><body>
 <canvas id="c" aria-label="Marburg'da otobüs sürüşü"></canvas>
 <div id="hud" hidden>
  <div id="next"><div class="row"><span id="line">10</span><span id="name"></span></div><div id="info"><span id="dist"></span><span id="pax"></span><span id="late"></span></div><div id="bar"><div id="fill"></div></div></div>
- <div id="opts"><button id="cam"><span>Kamera</span><kbd>C</kbd></button><button id="time"><span></span><kbd>N</kbd></button><button id="wx"><span></span><kbd>H</kbd></button><button id="snd"><span></span><kbd>V</kbd></button><button id="qual"><span></span><kbd>K</kbd></button><button id="back"><span>Yola dön</span><kbd>R</kbd></button><button id="sur"><span>Sürpriz</span><kbd>F</kbd></button></div>
+ <div id="opts"><button id="cam"><span>Kamera</span><kbd>C</kbd></button><button id="time"><span></span><kbd>N</kbd></button><button id="wx"><span></span><kbd>H</kbd></button><button id="snd"><span></span><kbd>V</kbd></button><button id="muz"><span></span><kbd>M</kbd></button><button id="qual"><span></span><kbd>K</kbd></button><button id="back"><span>Yola dön</span><kbd>R</kbd></button><button id="sur"><span>Sürpriz</span><kbd>F</kbd></button></div>
  <div id="msg" role="status" hidden></div>
  <div id="dash"><span id="spd">0</span><span>km/s</span><span id="lim"></span></div>
  <div id="pad"><button id="gas">Gaz</button><button id="brk">Fren</button><button id="door">Kapı</button><button id="horn">Korna</button><button id="L" class="man" aria-label="Sola">Sol</button><button id="Rr" class="man" aria-label="Sağa">Sağ</button></div>
 </div>
 <div id="film" hidden><p>Geçmek için bir tuşa bas ya da dokun</p></div>
-<section id="start"><h1 id="h">Marburg Bus</h1><nav id="lines" aria-label="Hat seçimi"></nav><p id="desc"></p><p id="keys">W gaz, S fren (durunca bırakıp yeniden bas: geri), A ve D direksiyon, Boşluk kapı, E korna. Yoldan çıkarsan R.</p><label id="fl">Başlangıç durağı <select id="from"></select></label><button class="go" id="go" disabled>Harita yükleniyor</button><small>Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları. Binalar, arazi, hava fotoğrafı ve çatı renkleri: Hessische Verwaltung für Bodenmanagement und Geoinformation, oyun için işlendi. Kaplama ve gökyüzü: Poly Haven (CC0). Sesler: Freesound (CC0). Fizik: Jolt. Tarife ve otobüs tasarımı temsilidir.</small></section>
+<section id="start"><h1 id="h">Marburg Bus</h1><nav id="lines" aria-label="Hat seçimi"></nav><p id="desc"></p><p id="keys">W gaz, S fren (durunca bırakıp yeniden bas: geri), A ve D direksiyon, Boşluk kapı, E korna, M müzik. Yoldan çıkarsan R.</p><label id="fl">Başlangıç durağı <select id="from"></select></label><button class="go" id="go" disabled>Harita yükleniyor</button><small>Harita verisi © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> katkıcıları. Binalar, arazi, hava fotoğrafı ve çatı renkleri: Hessische Verwaltung für Bodenmanagement und Geoinformation, oyun için işlendi. Kaplama ve gökyüzü: Poly Haven (CC0). Sesler: Freesound (CC0). Fizik: Jolt. Tarife ve otobüs tasarımı temsilidir.</small></section>
 <section id="end" hidden><h2 id="endh"></h2><div id="res"></div><button class="go" id="again">Yeniden sür</button></section>
 <script>/* yoğun yerel sunucu bir dosyayı reddederse sayfa en çok üç kez yenilenir */
 let eksik=0;addEventListener('error',e=>{if(e.target.tagName!='SCRIPT'||eksik++)return;const n=+sessionStorage.yine||0;if(n<3){sessionStorage.yine=n+1;setTimeout(()=>location.reload(),400)}},true);addEventListener('load',()=>{if(!eksik)sessionStorage.removeItem('yine')})</script>

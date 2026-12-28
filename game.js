@@ -355,6 +355,16 @@ async function audio(){try{ac=new AudioContext;SES=sesKur(ac);
     const lp=(k,cut)=>{const s=ac.createBufferSource(),g=ac.createGain(),b=buf[k];s.buffer=b;s.loop=true;s.loopStart=cut;s.loopEnd=b.duration-cut;g.gain.value=0;s.connect(g).connect(ac.destination);s.start(0,cut);return[s,g]};
     await Promise.all(['door','rain','birds'].map(async k=>{buf[k]=await ac.decodeAudioData(await get(`assets/snd/${k}.mp3`,'arrayBuffer'))}));
     [,rainG2]=lp('rain',.06);[,birdG]=lp('birds',.06)}catch(e){console.warn('ses açılamadı',e);ac=SES=null}}
+// müzik: dosya ilk açılışta iner; dışarıda ve anonsta kısılır, ses kapalıyken ve gösteride durur
+// yerelde muzik.mp3 varsa o çalar; sitede şarkı dosyası yok, Zakkum'un resmî YouTube videosu çalar (pencere YouTube kuralı gereği en az 200x200 ve görünür)
+const ytMuzik=()=>{const f=document.createElement('iframe'),K='https://www.youtube-nocookie.com',V='SM-7e9uEF3Y';let hazir=false,ses=0,son=-1;const em=(func,...args)=>{if(hazir)f.contentWindow?.postMessage(JSON.stringify({event:'command',func,args}),K)};
+  const m={paused:true,play(){m.paused=false;f.hidden=false;em('playVideo');return Promise.resolve()},pause(){m.paused=true;f.hidden=true;em('pauseVideo')},get volume(){return ses},set volume(v){ses=v;const n=Math.round(v*100);if(hazir&&n!=son)em('setVolume',son=n)}};
+  f.id='yt';f.title='Müzik: Zakkum, Ahtapotlar';f.allow='autoplay; encrypted-media';f.referrerPolicy='strict-origin-when-cross-origin';f.src=`${K}/embed/${V}?enablejsapi=1&playsinline=1&loop=1&playlist=${V}&origin=${encodeURIComponent(location.origin)}`;f.hidden=true;
+  f.onload=()=>f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'yt'}),K);
+  addEventListener('message',e=>{if(e.source!=f.contentWindow||e.origin!=K)return;let d;try{d=JSON.parse(e.data)}catch{return}if(d.event=='onReady'){hazir=true;em('addEventListener','onError');if(!m.paused)em('playVideo')}else if(d.event=='onError'){muzik=false;ui();toast('Müzik videosu açılamadı')}});
+  addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement==f){f.blur();focus()}},300)); // videoya tıklayınca klavye otobüste kalsın
+  $('hud').append(f);return m};
+let muz=null,muzik=false;const muzikAyar=()=>{if(!muz)return;const cal=muzik&&sound&&S.on&&!gos.on;if(cal==muz.paused){if(cal)muz.play().catch(e=>{if(e.name!='AbortError'){muzik=false;ui();toast('Müzik çalınamadı')}});else muz.pause()}muz.volume+=((camMode==1?.5:.2)*(window.speechSynthesis?.speaking?.3:1)-muz.volume)*.08};
 const play=(k,v,from=0,dur,bekle=0,sus=[])=>{if(!ac||!sound||!buf[k])return;const s=ac.createBufferSource(),g=ac.createGain();s.buffer=buf[k];const t=ac.currentTime+bekle;g.gain.value=0;g.gain.setTargetAtTime(v,t,.02);if(dur)g.gain.setTargetAtTime(0,t+dur-.3,.08);let c=s;for(const f of sus){const b=ac.createBiquadFilter();b.type='notch';b.frequency.value=f;b.Q.value=5;c=c.connect(b)}c.connect(g).connect(SES.cikis);s.start(t,from,dur)};
 // kapı kapanma uyarısı: bip bip bip bip (ton, gerçek bir şehir otobüsü kaydından ölçüldü)
 const BIP=4,BIPT=.28,bip=()=>{if(!ac||!sound)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type='triangle';o.frequency.value=2470;g.gain.value=0;for(let i=0;i<BIP;i++){g.gain.setTargetAtTime(.2,t+i*BIPT,.004);g.gain.setTargetAtTime(0,t+i*BIPT+.14,.006)}o.connect(g).connect(SES.cikis);o.start(t);o.stop(t+BIP*BIPT)};
@@ -596,18 +606,18 @@ function hud(dt){msgT-=dt;if(msgT<=0)$('msg').hidden=true;hudT-=dt;if(hudT>0)ret
   if(SES){const c=Math.cos(S.h),n=Math.sin(S.h);let w=0;for(const e of[1,-1])for(const l of[0,6])for(const o of[4,6.5,9])if(inBld(S.x+n*l+c*o*e,S.z+c*l-n*o*e)){w++;break}
     dar=deckYs(S.x+n*3,S.z+c*3).some(y=>y>S.y+3)?1:w/4*.7;SES.set({on:sound&&S.on,v:Math.abs(S.v),yuk:key.w?1:key.s?.7:.15,parke:!S.free&&route.cob[S.s]=='1',islak:wi==1?1:0,dar,ic:camMode==1})}
   if(birdG){const t=ac.currentTime,on=sound&&S.on?1:0,out=camMode==1?.6:1;rainG2.gain.setTargetAtTime(on*(wi==1?1:0),t,.4);birdG.gain.setTargetAtTime(on*(ti<2&&!wi?7:1)*out,t,.5)}}
-function ui(){$('snd').firstChild.textContent=sound?'Ses açık':'Ses kapalı';$('qual').firstChild.textContent='Kalite '+['düşük','orta','yüksek'][quality]}
+function ui(){$('muz').firstChild.textContent=muzik?'Müzik açık':'Müzik kapalı';$('snd').firstChild.textContent=sound?'Ses açık':'Ses kapalı';$('qual').firstChild.textContent='Kalite '+['düşük','orta','yüksek'][quality]}
 $('bar').append(...stops.map(s=>{const i=document.createElement('i');i.style.left=s.s/(N-1)*100+'%';return i}));
 
-const act={cam(){camMode=(camMode+1)%3;look=[0,0];cine=null;snap=true},time(){ti=(ti+1)%3;mood()},wx(){wi=(wi+1)%4;mood()},snd(){sound=!sound;if(!sound)try{speechSynthesis.cancel()}catch{}ui()},qual(){quality=(quality+1)%3;ui()},back(){if(S.on&&!S.open){place(S.s);snap=true}},
+const act={cam(){camMode=(camMode+1)%3;look=[0,0];cine=null;snap=true},time(){ti=(ti+1)%3;mood()},wx(){wi=(wi+1)%4;mood()},snd(){sound=!sound;if(!sound)try{speechSynthesis.cancel()}catch{}ui()},qual(){quality=(quality+1)%3;ui()},async muz(){muzik=!muzik;ui();if(!muzik||muz)return;const r=await fetch('assets/snd/muzik.mp3').catch(()=>null),b=r?.ok?await r.blob().catch(()=>null):null;if(muz)return;if(b){muz=new Audio(URL.createObjectURL(b));muz.loop=true;muz.volume=0}else muz=ytMuzik()},back(){if(S.on&&!S.open){place(S.s);snap=true}},
   async sur(){if(gos.on||bekle)return;bekle=true;toast('Sürpriz hazırlanıyor, gökyüzüne bak',15);odak=[[265,-240],[88,300],[S.x,S.z]];try{await loadHD('night');for(let i=0;i<150;i++){stream();if(!parts.some(p=>p.st<2&&odak.slice(0,2).some(o=>Math.hypot(p.x-o[0],p.z-o[1])<300)))break;await new Promise(r=>setTimeout(r,100))}}catch{toast('Gökyüzü yüklenemedi');odak=[];return}finally{bekle=false}if(!S.on){odak=[];return}
     const e=[ti,wi];ti=2;wi=0;mood();gH=[hemi.color.clone(),hemi.intensity,MODEL_GECE.value];for(const k in key)key[k]=0;$('hud').hidden=true;$('film').hidden=false;SES?.set({on:false,v:0,yuk:0,parke:false,islak:0,dar:0,ic:false});
     msgT=0;$('msg').hidden=true;odak[2]=[S.x,S.z];gos.basla(sound?ac:null,()=>{odak=[];[ti,wi]=e;mood();$('film').hidden=true;$('hud').hidden=false;cam.fov=60;cam.updateProjectionMatrix();snap=true})}};
 let bekle=false,gH=null;
-const kc={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyE:'h'},ka={KeyC:'cam',KeyN:'time',KeyH:'wx',KeyV:'snd',KeyR:'back',KeyK:'qual',KeyF:'sur'};
+const kc={KeyW:'w',ArrowUp:'w',KeyS:'s',ArrowDown:'s',KeyA:'a',ArrowLeft:'a',KeyD:'d',ArrowRight:'d',KeyE:'h'},ka={KeyC:'cam',KeyN:'time',KeyH:'wx',KeyV:'snd',KeyM:'muz',KeyR:'back',KeyK:'qual',KeyF:'sur'};
 addEventListener('keydown',e=>{if(!S.on||e.ctrlKey||e.metaKey||e.altKey)return;if(gos.on){e.preventDefault();if(!e.repeat)gos.bitir();return}if(kc[e.code]){key[kc[e.code]]=1;e.preventDefault()}else if(e.code=='Space'){e.preventDefault();if(!e.repeat)door()}else if(ka[e.code]&&!e.repeat)act[ka[e.code]]()});
-addEventListener('keyup',e=>{if(kc[e.code])key[kc[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});document.addEventListener('visibilitychange',()=>document.hidden?ac?.suspend():ac?.resume());
-for(const i of['cam','time','wx','snd','qual','back','sur'])$(i).onclick=e=>{act[i]();e.currentTarget.blur()};$('door').onclick=door;
+addEventListener('keyup',e=>{if(kc[e.code])key[kc[e.code]]=0});addEventListener('blur',()=>{for(const k in key)key[k]=0});document.addEventListener('visibilitychange',()=>{if(document.hidden){ac?.suspend();muz?.pause()}else ac?.resume()});
+for(const i of['cam','time','wx','snd','muz','qual','back','sur'])$(i).onclick=e=>{act[i]();e.currentTarget.blur()};$('door').onclick=door;
 for(const[i,k]of[['gas','w'],['brk','s'],['L','a'],['Rr','d'],['horn','h']]){const b=$(i);b.onpointerdown=e=>{key[k]=1;b.setPointerCapture(e.pointerId)};b.onpointerup=b.onpointercancel=()=>key[k]=0;b.oncontextmenu=e=>e.preventDefault()}
 {let d=null,gec=false;const c=$('c');c.onpointerdown=e=>{gec=gos.on;if(gec)return;d=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!d)return;look[0]=clamp(look[0]-(e.clientX-d[0])*.005,-2.6,2.6);look[1]=clamp(look[1]-(e.clientY-d[1])*.003,-.5,.5);d=[e.clientX,e.clientY]};c.onpointerup=c.onpointercancel=()=>d=null;c.onclick=()=>{if(gec)gos.bitir()}}
 const begin=()=>{if(!ac)audio();ac?.resume?.();$('start').hidden=$('end').hidden=true;$('hud').hidden=false;S.on=true;camMode=0;snap=true;document.activeElement?.blur()};
@@ -618,7 +628,7 @@ const size=()=>{const w=innerWidth,h=innerHeight;ren.setSize(w,h,false);comp.set
 reset();mood();
 if(mobile)$('keys').textContent='Gaz, Fren, Sol, Sağ ve Kapı düğmeleriyle sür. Yoldan çıkarsan sağ üstteki Yola dön.';
 let last=performance.now(),prev=last,slow=0;
-function frame(now){if(ac&&hornG)hornG.gain.setTargetAtTime(key.h&&S.on&&sound?.3:0,ac.currentTime,.015);const dt=Math.min(.05,(now-last)/1000);last=now;if(gos.on){pose(dt);if(gos.on){hemi.color.copy(gH[0]).lerp(gos.renk,gos.parla*.6);hemi.intensity=gH[1]*(1+gos.parla*2.2);MODEL_GECE.value=gH[2]*(1+gos.parla*.35)}}else{step(dt);walk(dt);pose(dt);hud(dt)}weather(dt);efekt(dt);draw();
+function frame(now){if(ac&&hornG)hornG.gain.setTargetAtTime(key.h&&S.on&&sound?.3:0,ac.currentTime,.015);const dt=Math.min(.05,(now-last)/1000);last=now;if(gos.on){pose(dt);if(gos.on){hemi.color.copy(gH[0]).lerp(gos.renk,gos.parla*.6);hemi.intensity=gH[1]*(1+gos.parla*2.2);MODEL_GECE.value=gH[2]*(1+gos.parla*.35)}}else{step(dt);walk(dt);pose(dt);hud(dt)}weather(dt);efekt(dt);muzikAyar();draw();
   // 4 saniye boyunca 28 fps altındaysa kaliteyi bir kademe düşür
   if(S.on&&quality&&!gos.on&&!document.hidden){slow=now-prev>36?slow+1:Math.max(0,slow-1);if(slow>110){slow=0;quality--;ui()}}prev=now}
 // başlangıçta yakın çevre insin; bağlantı kötüyse en çok 20 sn beklenir, kalanı sürerken gelir
