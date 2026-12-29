@@ -15,7 +15,12 @@ get=(u,k='json',o)=>yine(async()=>{const r=await fetch(u,{signal:AbortSignal.tim
 await busy('Harita iniyor');
 const dir=`map/${ref}/`,map=await get(dir+'base.json','json',{cache:'no-cache'});
 await busy('Harita kuruluyor');
-const of=t=>map.filter(o=>o.t===t),grid=of('grid')[0],route=of('route')[0],line=of('line')[0];
+// Bahnhof'un kafes köprüsü modelde (yapi.bin b): haritadan üretilen alçak yaya yolu, korkuluğu, çiti ve ayağı çizilmez
+const altta=(x,z,e)=>{x-=627.9;z+=660.9;const u=.8648*x-.5016*z,v=.5016*x+.8648*z;return u>-14&&u<e&&Math.abs(v)<9};
+const steg=o=>{const n={d:3,rl:3,pier:9,bar:2}[o.t];return !!n&&(o.t!='d'||o.k==2)&&o.p.every((_,i)=>i%n||altta(o.p[i],o.p[i+1],{d:86.5,bar:112}[o.t]||100))};
+for(const{t,p}of map)if(t=='bar')while(p.length>4&&altta(p[0],p[1],112)&&altta(p[2],p[3],112))p.splice(0,2); // köprüden sonra dönen çitin yalnız alttaki kısmı gider
+for(const{t,k,p}of map)if(t=='d'&&k==2&&altta(p[0],p[1],99)&&!altta(p.at(-3),p.at(-2),99)){while(p.length>6&&altta(p[3],p[4],99))p.splice(0,3);p[2]=p[5]} // yamaç yolu köprünün ucunda, onun hizasında başlar
+const of=t=>map.filter(o=>o.t===t&&!steg(o)),grid=of('grid')[0],route=of('route')[0],line=of('line')[0];
 const G=Float32Array.from(grid.h,v=>v/10),NX=grid.nx,NZ=grid.nz,C=grid.c;
 function H(x,z){let u=(x-grid.x)/C,v=(z-grid.z)/C;const i=clamp(Math.floor(u),0,NX-2),j=clamp(Math.floor(v),0,NZ-2);u-=i;v-=j;
   const a=G[j*NX+i],b=G[j*NX+i+1],c=G[(j+1)*NX+i],d=G[(j+1)*NX+i+1];return u+v<1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v)}

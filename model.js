@@ -26,7 +26,7 @@ function modelM(T,snowU,{isik=0,yakin=0,kar=1,...p}={}){const m=new T.MeshStanda
       ${kar?'diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.8,.85,.9),snowK*smoothstep(.45,.85,vUst));':''}`],
       ['#include <roughnessmap_fragment>','float roughnessFactor=vMt.x;'],['#include <metalnessmap_fragment>','float metalnessFactor=vMt.y;'],
       ['#include <emissivemap_fragment>',`float lt=floor(vMt.w*8.+.5);
-      ${isik?`if(lt==1.)totalEmissiveRadiance+=vec3(1.,.93,.78)*vIsik.x*5.;else if(lt==2.)totalEmissiveRadiance+=vec3(1.,.035,.02)*(vIsik.x*.7+vIsik.y*3.5);else if(lt==3.)totalEmissiveRadiance+=vec3(1.,.36,.02)*vIsik.z*4.;else if(lt==4.)totalEmissiveRadiance+=vec3(1.,.36,.02)*vIsik.w*4.;`:`if(lt==5.)totalEmissiveRadiance+=vec3(.95,.5,.2)*gece*.5;else if(lt==6.)totalEmissiveRadiance+=vec3(1.,.66,.32)*gece*.75;`}`]])};
+      ${isik?`if(lt==1.)totalEmissiveRadiance+=vec3(1.,.93,.78)*vIsik.x*5.;else if(lt==2.)totalEmissiveRadiance+=vec3(1.,.035,.02)*(vIsik.x*.7+vIsik.y*3.5);else if(lt==3.)totalEmissiveRadiance+=vec3(1.,.36,.02)*vIsik.z*4.;else if(lt==4.)totalEmissiveRadiance+=vec3(1.,.36,.02)*vIsik.w*4.;`:`if(lt==5.)totalEmissiveRadiance+=vec3(.95,.5,.2)*gece*.5;else if(lt==6.)totalEmissiveRadiance+=vec3(1.,.66,.32)*gece*.75;else if(lt==7.)totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.7,.4)*gece*.2;`}`]])};
   m.customProgramCacheKey=()=>'model'+isik+yakin+kar;return m}
 
 // ---------- ağaçlar: yakında dal kartlı model, uzakta Blender'dan alınmış kameraya dönen resim
@@ -73,5 +73,6 @@ function yapiKur({T,scene,M,capa,PH,lumOf,snowU}){const mk=(k,n)=>{const m=model
           // gece projektörle alttan aydınlatılır
           ['float lt=','totalEmissiveRadiance+=diffuseColor.rgb*vec3(1.,.7,.4)*gece*(.16+.85*exp(-max(vYk,0.)/24.))*(1.-.75*max(vUst,0.));float lt=']])};
       m.customProgramCacheKey=()=>'yapi'+k;return m},MT={t:mk('stone',1.1),c:mk('roof',.7),d:modelM(T,snowU,{side:T.DoubleSide})},kon={};
-  return{kon,koy(o){const x=o.g[0][0],z=o.g[0][1],e=Object.entries(capa).find(([,c])=>Math.hypot(c[0]-x,c[1]-z)<1.5);if(!e||!M[e[0]+'t'])return false;
+  return{kon,koy(o){const x=o.g[0][0],z=o.g[0][1],e=Object.entries(capa).find(([,c])=>Math.hypot(c[0]-x,c[1]-z)<1.5);if(!e)return false;if(!M[e[0]+'t'])return true; // modelsiz çapa: başka bir modelin parçası, kendi kutusu çizilmez
+
     if(!kon[e[0]]){const g=kon[e[0]]=new T.Group;for(const k of'tcd'){const m=new T.Mesh(M[e[0]+k],MT[k]);m.castShadow=m.receiveShadow=true;g.add(m)}g.position.set(e[1][0],o.y/10,e[1][1]);scene.add(g)}return true}}}
